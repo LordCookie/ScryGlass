@@ -35,13 +35,17 @@ from typing import Iterator, List, Optional, Tuple
 # TIEFEN Frequenzen (grobe Bildstruktur) nutzt statt Nachbarpixel-Differenzen.
 P_IMG = 32       # Graustufe auf P_IMG×P_IMG skalieren
 P_HASH = 16      # obere P_HASH×P_HASH DCT-Koeffizienten → 256 Bit
-IMG_SIZE = "small"
+# Reihenfolge der Bildquellen. `small` (JPEG) schaltet Scryfall zum 1.1.2027 ab; `thumb`
+# (WebP) hat dieselben Maße, der pHash weicht gemessen höchstens 6 von 256 Bit ab (Schwelle
+# der App: 56) — der vorhandene Index bleibt gültig. `normal` ist das JPEG, das bleibt.
+IMG_SOURCES = (("thumb", "webp"), ("normal", "jpg"))
 USER_AGENT = "ScryGlass/1.0 (unofficial MTG fan tool; +https://github.com/LordCookie/ScryGlass)"
 
 
-def image_url(scryfall_id: str, size: str = IMG_SIZE) -> str:
+def image_urls(scryfall_id: str) -> List[str]:
+    """Adressen für eine Ausgabe, die bevorzugte zuerst."""
     a, b = scryfall_id[0], scryfall_id[1]
-    return f"https://cards.scryfall.io/{size}/front/{a}/{b}/{scryfall_id}.jpg"
+    return [f"https://cards.scryfall.io/{size}/front/{a}/{b}/{scryfall_id}.{ext}" for size, ext in IMG_SOURCES]
 
 
 # --- pHash (MUSS Bit für Bit zur TS-Seite passen: app/src/data/imageHash.ts) ----
@@ -156,7 +160,11 @@ def run(printings: str, out_path: str, workers: int, limit: Optional[int], delay
         sid, oid = item
         if delay:
             time.sleep(delay)
-        data = download(image_url(sid))
+        data = None
+        for url in image_urls(sid):
+            data = download(url)
+            if data:
+                break
         if not data:
             with lock:
                 fail[0] += 1
@@ -183,7 +191,13 @@ def run(printings: str, out_path: str, workers: int, limit: Optional[int], delay
         out.close()
 
     print(f"[hash] Fertig: {count[0]} neu gehasht, {fail[0]} Fehler → {out_path}", file=sys.stderr)
-    return 0
+    return 1 if mostly_failed(count[0], fail[0]) else 0
+
+
+def mostly_failed(ok: int, failed: int) -> bool:
+    """Kommen kaum noch Bilder an (Adressen geändert?), soll der CI-Lauf rot werden — sonst
+    fehlten neue Karten still im Bild-Abgleich. Einzelne Fehler sind normal."""
+    return failed >= 20 and failed > ok
 
 
 def main(argv: Optional[List[str]] = None) -> int:

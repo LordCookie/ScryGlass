@@ -505,7 +505,7 @@ function DeckList({
                     className="relative block w-full" title={card?.name}>
                     <CardImage scryfallId={imgs.get(e.oracleId)} name={card?.name} size="normal" className="h-auto w-full" />
                     <span className="absolute right-0 top-0 bg-titlebar px-1.5 py-0.5 font-hud text-[10px] text-paper">{e.qty}×</span>
-                    <span className={`absolute bottom-0 left-0 bg-bg px-1 font-hud text-[8px] ${have >= e.qty ? 'text-ok' : 'text-danger'}`}>{have}/{e.qty}</span>
+                    <span className={`absolute right-0 top-5 bg-bg px-1 font-hud text-[8px] ${have >= e.qty ? 'text-ok' : 'text-danger'}`}>{have}/{e.qty}</span>
                   </button>
                 </li>
               );

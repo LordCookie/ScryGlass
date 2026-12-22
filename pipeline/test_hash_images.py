@@ -66,3 +66,27 @@ def test_dct_matrix_orthonormal():
     c = hi._dct_matrix(8)
     # Orthonormal: C · C^T = Identität.
     assert np.allclose(c @ c.T, np.eye(8), atol=1e-9)
+
+
+def test_image_urls_avoid_retired_jpegs():
+    urls = hi.image_urls("8ee443cc-e17a-493b-9c93-1f9e141a30e4")
+    assert urls[0].endswith("/thumb/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.webp")
+    assert urls[1].endswith("/normal/front/8/e/8ee443cc-e17a-493b-9c93-1f9e141a30e4.jpg")
+    # Diese JPEG-Größen schaltet Scryfall zum 1.1.2027 ab.
+    assert not any(f"/{s}/" in u for u in urls for s in ("small", "large", "border_crop", "art_crop"))
+
+
+def test_run_falls_back_and_reports_mass_failure(tmp_path, monkeypatch):
+    img = _io.BytesIO()
+    Image.new("RGB", (146, 204), (40, 90, 160)).save(img, "PNG")
+    prints = tmp_path / "printings.ndjson"
+    prints.write_text("".join('{"scryfallId":"%02x-id","oracleId":"o"}\n' % n for n in range(25)), encoding="utf-8")
+    # WebP fehlt → das JPEG springt ein.
+    monkeypatch.setattr(hi, "download", lambda url, timeout=20.0: img.getvalue() if url.endswith(".jpg") else None)
+    out = tmp_path / "a.ndjson"
+    assert hi.run(str(prints), str(out), 2, None, 0) == 0
+    assert len(out.read_text(encoding="utf-8").splitlines()) == 25
+    # Gar kein Bild mehr → der Lauf wird rot statt still leer.
+    monkeypatch.setattr(hi, "download", lambda url, timeout=20.0: None)
+    assert hi.run(str(prints), str(tmp_path / "b.ndjson"), 2, None, 0) == 1
+    assert not hi.mostly_failed(100, 5) and not hi.mostly_failed(0, 3)

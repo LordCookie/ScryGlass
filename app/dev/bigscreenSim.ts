@@ -13,7 +13,7 @@ import type { Plugin, ViteDevServer } from 'vite';
  * /catalog/* liefert Vite selbst aus public/catalog (wie die APK-Assets).
  */
 
-const IMG_PATH = /^\/img\/((?:small|normal|large|png|art_crop|border_crop)\/(?:front|back)\/[0-9a-f]\/[0-9a-f]\/[0-9a-f-]{36}\.(?:jpg|png))$/;
+const IMG_PATH = /^\/img\/((?:thumb|grid|display|normal)\/(?:front|back)\/[0-9a-f]\/[0-9a-f]\/[0-9a-f-]{36}\.(?:webp|jpg))$/;
 
 interface SimPhone {
   handle(req: unknown, catalogDir: string): Promise<{ status: number; body: string; headers?: Record<string, string> }>;

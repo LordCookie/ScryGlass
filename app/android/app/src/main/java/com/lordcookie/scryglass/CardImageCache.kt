@@ -124,6 +124,6 @@ class CardImageCache(private val dir: File, private val userAgent: String) {
         const val MAX_BYTES = 300L * 1024 * 1024
         const val MAX_PARALLEL = 4
         const val TRIM_EVERY = 25
-        private val PATH = Regex("^(small|normal|large|png|art_crop|border_crop)/(front|back)/([0-9a-f])/([0-9a-f])/([0-9a-f-]{36})\\.(jpg|png)$")
+        private val PATH = Regex("^(thumb|grid|display|normal)/(front|back)/([0-9a-f])/([0-9a-f])/([0-9a-f-]{36})\\.(webp|jpg)$")
     }
 }

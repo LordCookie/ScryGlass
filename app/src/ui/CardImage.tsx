@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cardImageUrl, type ImageSize } from '../data/cardImages';
+import { cardImageUrl, cardImageFallbackUrl, type ImageSize } from '../data/cardImages';
 import type { CardFace } from '../domain/cardFaces';
 
 /**
@@ -20,8 +20,12 @@ export function CardImage({
   /** Rückseite doppelseitiger Karten. */
   face?: CardFace;
 }) {
-  const [failed, setFailed] = useState(false);
-  if (!scryfallId || failed) {
+  // Welches Bild fehlte? Erst WebP, dann das JPEG, dann der Platzhalter. An die Karte gebunden,
+  // damit eine andere Karte im selben Element wieder von vorn anfängt.
+  const key = `${scryfallId}|${size}|${face}`;
+  const [miss, setMiss] = useState<{ key: string; n: number }>({ key, n: 0 });
+  const tries = miss.key === key ? miss.n : 0;
+  if (!scryfallId || tries >= 2) {
     return (
       <div
         className={`flex items-center justify-center overflow-hidden rounded bg-bg text-[8px] text-muted ${className}`}
@@ -33,10 +37,10 @@ export function CardImage({
   }
   return (
     <img
-      src={cardImageUrl(scryfallId, size, face)}
+      src={tries === 0 ? cardImageUrl(scryfallId, size, face) : cardImageFallbackUrl(scryfallId, face)}
       alt={name ?? 'Karte'}
       loading="lazy"
-      onError={() => setFailed(true)}
+      onError={() => setMiss({ key, n: tries + 1 })}
       className={`rounded object-cover ${className}`}
     />
   );

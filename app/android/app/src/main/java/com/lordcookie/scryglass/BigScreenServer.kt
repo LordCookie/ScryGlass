@@ -206,7 +206,7 @@ class BigScreenServer(
         if (!images.validPath(rel)) return text(Response.Status.NOT_FOUND, "unknown image")
         return when (val r = images.get(rel)) {
             is CardImageCache.Result.Hit -> {
-                val mime = if (rel.endsWith(".png")) "image/png" else "image/jpeg"
+                val mime = if (rel.endsWith(".webp")) "image/webp" else "image/jpeg"
                 val res = newFixedLengthResponse(Response.Status.OK, mime, FileInputStream(r.file), r.file.length())
                 // Der Browser darf sie behalten; Scryfall ersetzt Bilder selten (Vorschau → Druck).
                 res.addHeader("Cache-Control", "private, max-age=2592000")

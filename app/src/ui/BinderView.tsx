@@ -177,11 +177,11 @@ export function BinderView() {
                       <button onClick={() => setDetail({ oracleId: p.oracleId, printingId: p.printingId })} title={p.name}
                         className="relative block h-full w-full">
                         <CardImage scryfallId={p.scryfallId} name={p.name} size="normal"
-                          className={`h-full w-full ${p.missing ? 'opacity-35 grayscale' : ''}`} />
+                          className={`h-full w-full ${p.missing ? 'opacity-35' : ''}`} />
                         {p.qty != null && p.qty > 1 && (
                           <span className="absolute right-0 top-0 bg-titlebar px-1 font-hud text-[9px] text-paper">{p.qty}</span>
                         )}
-                        {p.missing && <span className="absolute bottom-0 left-0 bg-bg px-1 text-[9px] text-danger">fehlt</span>}
+                        {p.missing && <span className="absolute left-0 top-0 bg-bg px-1 text-[9px] text-danger">fehlt</span>}
                       </button>
                     )}
                   </div>
