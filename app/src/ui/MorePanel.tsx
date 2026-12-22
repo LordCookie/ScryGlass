@@ -22,6 +22,7 @@ import { APP_VERSION } from '../version';
 import { getScanDiag, setScanDiag } from '../data/scanDiag';
 import { getTokenCount } from '../data/tokens';
 import { PixelCheckbox } from './PixelCheckbox';
+import { usePref } from './usePref';
 import { BigScreenSection, BigScreenRemoteSection } from './bigscreen/BigScreenSettings';
 
 /** „Mehr": Updates, Einstellungen, Backup/Export, Rechtliches (PLAN.md § 5, § 4, § 12, M15). */
@@ -118,10 +119,30 @@ export function MorePanel({ remote = false }: { remote?: boolean }) {
   );
 }
 
-/** Einstellungen: Vibration für Scanner & Decks (app-weit, native/feedback.ts) und Farbschema (ui/themes.ts). */
+/** Auswahl aus wenigen festen Werten, nebeneinander. */
+function Choice<T extends string>({ label, note, value, options, onPick }: {
+  label: string; note: string; value: T; options: readonly (readonly [T, string])[]; onPick: (v: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <div className="mb-1 font-mono text-sm">{label}</div>
+      <div className="flex gap-1 font-mono text-sm">
+        {options.map(([v, text]) => (
+          <button key={v} onClick={() => { onPick(v); hapticTap(); }} aria-pressed={value === v}
+            className={`flex-1 px-2 py-1.5 ${value === v ? 'bg-fill text-paper' : 'bg-bg text-muted'}`}>{text}</button>
+        ))}
+      </div>
+      <div className="mt-1 text-xs text-muted">{note}</div>
+    </div>
+  );
+}
+
+/** Einstellungen: Vibration (native/feedback.ts), Kartengröße und Schrift (data/prefs.ts), Farbschema (ui/themes.ts). */
 function SettingsSection({ remote = false }: { remote?: boolean }) {
   const [vibrate, setVibrate] = useState(getVibration());
   const [theme, setTheme] = useState<ThemeKey>(currentTheme());
+  const [cardSize, setCardSize] = usePref('cardSize');
+  const [font, setFont] = usePref('font');
 
   function pickTheme(key: ThemeKey) {
     chooseTheme(key);
@@ -157,8 +178,16 @@ function SettingsSection({ remote = false }: { remote?: boolean }) {
         </button>
       </div>}
 
+      <div className={`grid gap-4 sm:grid-cols-2 ${remote ? '' : 'mt-5'}`}>
+        <Choice label="Kartengröße" note="In Sammlung, Suche und Deck-Raster." value={cardSize} onPick={setCardSize}
+          options={[['klein', 'Klein'], ['mittel', 'Mittel'], ['gross', 'Groß']]} />
+        <Choice label="Schrift" note="Lesbar: Texte und Zahlen in der normalen Systemschrift." value={font} onPick={setFont}
+          options={[['pixel', 'Pixel'], ['lesbar', 'Lesbar']]} />
+      </div>
+      {remote && <p className="mt-2 text-xs text-muted">Größe und Schrift gelten nur in diesem Browser.</p>}
+
       {/* Farbschema: Vorschau-Kacheln, Auswahl wirkt sofort und wird gemerkt (im Big Screen fürs Handy und alle Browser). */}
-      <div className={remote ? '' : 'mt-5'}>
+      <div className="mt-5">
         <div className="mb-2 font-mono text-sm">Farbschema{remote && <span className="ml-2 text-xs text-muted">gilt auch fürs Handy</span>}</div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {THEMES.map((t) => (

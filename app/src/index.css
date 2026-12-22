@@ -24,6 +24,7 @@
  * Tokens als space-getrennte RGB-Kanäle → Tailwind-Opacity (`bg-fill/20`).
  */
 :root {
+  --font-body: 'Pixelify Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
   /* Basis (DESIGN § 2) */
   --c-bg: 37 14 71;        /* #250E47 ink-900  tiefster Hintergrund */
   --c-surface: 56 37 84;   /* #382554 ink-800  Flächen/Listenzeilen */
@@ -166,11 +167,22 @@ body {
   margin: 0;
   background: rgb(var(--c-bg));
   color: rgb(var(--c-text));
-  font-family: 'Pixelify Sans', system-ui, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-body);
   font-size: 16px;
   line-height: 1.6; /* Pixelschrift braucht Luft (DESIGN § 3) */
   overflow-x: hidden;
   -webkit-font-smoothing: none; /* Pixelschrift nicht glätten */
+}
+
+/* Lesbare Schrift (Mehr → Einstellungen, M24): Fließtext und Zahlen in der Systemschrift —
+   in der Pixelschrift sehen sich 5 und S sehr ähnlich. HUD-Beschriftungen bleiben Pixel. */
+:root[data-font='lesbar'] {
+  --font-body: system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+}
+:root[data-font='lesbar'] body {
+  -webkit-font-smoothing: auto;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
 }
 
 /* DESIGN § 4: border-radius 0 — überall, ausnahmslos. Killt auch alle

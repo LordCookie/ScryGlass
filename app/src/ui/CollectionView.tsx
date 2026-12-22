@@ -1,3 +1,4 @@
+import { usePref, CARD_GRID } from './usePref';
 import { useEffect, useMemo, useState } from 'react';
 import { BinderView } from './BinderView';
 import { byPopularity } from '../domain/popularity';
@@ -52,7 +53,7 @@ interface Row {
 type KnownRow = FilterRow & { scryfallId?: string };
 
 export function CollectionView() {
-  const [kind, setKind] = useState<Kind>('cards');
+  const [kind, setKind] = usePref('collKind');
   if (kind === 'precons' || kind === 'binder') {
     return (
       <section className="space-y-3">
@@ -87,8 +88,16 @@ function KindToggle({ kind, onKind, tokenTotal = 0 }: { kind: Kind; onKind: (k: 
 function OwnedCollection({ kind, onKind }: { kind: Exclude<Kind, 'precons' | 'binder'>; onKind: (k: Kind) => void }) {
   const [filter, setFilter] = useState<CollectionFilter>(EMPTY_FILTER);
   const [showFilters, setShowFilters] = useState(false);
-  const [sort, setSort] = useState<SortKey>('name');
-  const [view, setView] = useState<ViewMode>('grid');
+  const [sort, setSort] = usePref('collSort');
+  const [cardSize] = usePref('cardSize');
+  // Raster/Liste merkt sich die App; die Statistik ist nur ein Abstecher (sie lädt Preise).
+  const [listView, setListView] = usePref('collView');
+  const [stats, setStats] = useState(false);
+  const view: ViewMode = stats ? 'stats' : listView;
+  const setView = (v: ViewMode) => {
+    setStats(v === 'stats');
+    if (v !== 'stats') setListView(v);
+  };
   const [detail, setDetail] = useState<{ oracleId: string; printingId?: string } | null>(null);
   const patch = (p: Partial<CollectionFilter>) => setFilter((f) => ({ ...f, ...p }));
 
@@ -317,7 +326,7 @@ function OwnedCollection({ kind, onKind }: { kind: Exclude<Kind, 'precons' | 'bi
         <CollectionStats rows={filtered} tokens={tokens} whole={!filter.query.trim() && !filter.color && extraFilterCount(filter) === 0} />
       ) : view === 'grid' ? (
         // Bild-Raster mit Anzahl-Badge oben rechts.
-        <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4 xl:grid-cols-5 min-[1600px]:grid-cols-7 min-[2000px]:grid-cols-9">
+        <ul className={CARD_GRID[cardSize]}>
           {gridItems.map((it) => (
             <li key={it.key}>
               <button onClick={() => setDetail({ oracleId: it.card.oracleId, printingId: it.printingId })}

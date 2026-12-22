@@ -1,3 +1,4 @@
+import { usePref, CARD_GRID } from './usePref';
 import { useEffect, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { searchCatalog, catalogSubtypes, type CatalogResult } from '../data/search';
@@ -44,7 +45,8 @@ export function SearchPanel() {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>(EMPTY_CARD_FILTER);
   const [ownedOnly, setOwnedOnly] = useState(false);
-  const [sort, setSort] = useState<'treffer' | 'beliebtheit'>('treffer');
+  const [sort, setSort] = usePref('searchSort');
+  const [cardSize] = usePref('cardSize');
   const [showFilters, setShowFilters] = useState(false);
   const [limit, setLimit] = useState(PAGE);
   const [result, setResult] = useState<CatalogResult | null>(null);
@@ -214,7 +216,7 @@ export function SearchPanel() {
       ) : (
         <>
           <p className="px-1 font-mono text-xs text-muted">{nf.format(result.total)} Treffer</p>
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <ul className={CARD_GRID[cardSize]}>
             {result.cards.map((c) => {
               const have = owned?.get(c.oracleId) ?? 0;
               return (

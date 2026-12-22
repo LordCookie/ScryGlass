@@ -36,8 +36,9 @@ export default {
         // Body/Standard = Pixelify Sans (DESIGN § 3). `font-mono` bleibt im Code
         // als „Pixel-Text" und mappt bewusst ebenfalls auf Pixelify (nie Press Start
         // 2P für deutsche Fließtexte — sonst Überlauf).
-        sans: ['Pixelify Sans', 'system-ui', 'sans-serif'],
-        mono: ['Pixelify Sans', 'ui-monospace', 'monospace'],
+        // Über eine Variable, damit „Lesbare Schrift" (M24) sie umstellen kann.
+        sans: 'var(--font-body)',
+        mono: 'var(--font-body)',
         // HUD/Zähler/kurze Labels = Press Start 2P (nur Zahlen & 1–2-Wort-Labels).
         hud: ['"Press Start 2P"', 'ui-monospace', 'monospace'],
       },

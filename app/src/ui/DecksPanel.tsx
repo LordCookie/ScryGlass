@@ -1,3 +1,4 @@
+import { usePref, CARD_GRID_COLUMN } from './usePref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DeckSuggestView } from './DeckSuggestView';
 import { groupHistory, undoOpsFor } from '../domain/deckHistory';
@@ -47,12 +48,13 @@ function colorNames(colors: readonly string[]): string {
 export function DecksPanel() {
   const decks = useLiveQuery(() => listDecks(), []);
   const [editingId, setEditingId] = useState<number | null>(() => deckRequested());
+  const [createdId, setCreatedId] = useState<number | null>(null);
   // Deck-Vergleich (M22): zwei Decks nebeneinander.
   const [compare, setCompare] = useState<[number, number] | null>(null);
   useEffect(() => clearDeckRequest(), []);
 
   if (editingId != null) {
-    return <DeckEditor deckId={editingId} onBack={() => setEditingId(null)} />;
+    return <DeckEditor deckId={editingId} fresh={editingId === createdId} onBack={() => setEditingId(null)} />;
   }
   if (compare) {
     return <DeckCompare initial={compare} onBack={() => setCompare(null)} />;
@@ -68,7 +70,7 @@ export function DecksPanel() {
               className="rounded bg-bg px-3 py-1.5 font-mono text-xs text-muted hover:text-text">Decks vergleichen</button>
           )}
         </div>
-        <NewDeckForm onCreated={(id) => setEditingId(id)} />
+        <NewDeckForm onCreated={(id) => { setCreatedId(id); setEditingId(id); }} />
       </div>
       {decks === undefined ? (
         <p className="px-1 font-mono text-sm text-muted">Lade…</p>
@@ -138,10 +140,17 @@ function NewDeckForm({ onCreated }: { onCreated: (id: number) => void }) {
 
 // --- Editor -----------------------------------------------------------------
 
-function DeckEditor({ deckId, onBack }: { deckId: number; onBack: () => void }) {
+function DeckEditor({ deckId, fresh = false, onBack }: { deckId: number; fresh?: boolean; onBack: () => void }) {
   const deck = useLiveQuery(() => db.decks.get(deckId), [deckId]);
   const owned = useLiveQuery(() => ownedByOracle(), []);
-  const [tab, setTab] = useState<'liste' | 'stats' | 'check' | 'vorschlaege' | 'fehlt' | 'text' | 'verlauf'>('liste');
+  // Der zuletzt benutzte Reiter bleibt; ein gerade angelegtes Deck fängt bei der Liste an.
+  const [savedTab, saveTab] = usePref('deckTab');
+  const [freshList, setFreshList] = useState(fresh);
+  const tab = freshList ? 'liste' : savedTab;
+  const setTab = (t: typeof savedTab) => {
+    setFreshList(false);
+    saveTab(t);
+  };
   // Breites Layout (M18): Liste links, Statistik/Check/… rechts; ab 1440 px noch die Suche davor.
   const width = useWidth();
   useBackHandler(true, onBack); // Android-Zurück = zur Deckliste
@@ -477,7 +486,8 @@ function DeckList({
   allowSideboard: boolean; onOpenDetail: (oracleId: string) => void;
   onDrop: (list: 'cards' | 'sideboard', c: DragCard) => void;
 }) {
-  const [view, setView] = useState<'list' | 'grid'>('list');
+  const [view, setView] = usePref('deckView');
+  const [cardSize] = usePref('cardSize');
   const validation = validateDeck(deck, cards);
   const dragging = useDragging();
   const renderList = (list: 'cards' | 'sideboard', title: string) => {
@@ -495,7 +505,7 @@ function DeckList({
       <DropZone onDrop={(c) => onDrop(list, c)} accept={(c) => c.from !== list} className="rounded-lg bg-surface p-3">
         <h3 className="mb-2 font-mono text-sm">{title} ({entries.reduce((s, c) => s + c.qty, 0)})</h3>
         {view === 'grid' ? (
-          <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          <ul className={CARD_GRID_COLUMN[cardSize]}>
             {entries.map((e) => {
               const card = cards.get(e.oracleId);
               const have = owned.get(e.oracleId) ?? 0;

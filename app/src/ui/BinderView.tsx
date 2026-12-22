@@ -1,3 +1,4 @@
+import { usePref } from './usePref';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, whereAnyOf } from '../db/db';
@@ -34,8 +35,8 @@ type Mode = 'sammlung' | 'set';
 export function BinderView() {
   const width = useWidth();
   const perPage = width === 'narrow' ? POCKETS : POCKETS * 2;
-  const [mode, setMode] = useState<Mode>('sammlung');
-  const [sort, setSort] = useState<BinderSort>('set');
+  const [mode, setMode] = usePref('binderMode');
+  const [sort, setSort] = usePref('binderSort');
   const [setCode, setSetCode] = useState<string>('');
   const [onlyMissing, setOnlyMissing] = useState(false);
   const [page, setPage] = useState(0);
