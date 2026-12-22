@@ -1434,7 +1434,7 @@ Wunsch des Nutzers (2026-11-13), zwei Komfort-Updates:
 - **Zwei Farbschemata:** „Game Boy" (klassisches Grün: #0F380F · #306230 · #8BAC0F ·
   #9BBC0F) und „Tiefsee" (Nachtblau mit Cyan). Kontraste wie bei den anderen geprüft.
 
-### M24 — 0.6.0: Deine App (gebaut 2026-12-22, noch nicht veröffentlicht)
+### M24 — 0.6.0: Deine App (v0.6.0, 2026-12-22)
 
 Wunsch des Nutzers (2026-12-22): mehr Anpassung. Aus sieben Vorschlägen gewählt: alle
 außer „Startseite wählen" — die App öffnet weiter mit der Sammlung.
@@ -1546,3 +1546,4 @@ Fixes/Kleinkram, `0.2.x` neue Funktionen, `1.0.0` öffentlich; `versionCode` zä
 | 0.4.3 | 2026-11-12 | Big Screen: Preise und nächstes Set kommen vom Handy (der PC braucht kein Internet mehr); eigener User-Agent für Scryfall am Handy |
 | 0.5.0 | 2026-11-13 | Deck-Werkstatt & Sammelordner: Beliebtheit (EDHREC-Rang über Scryfall), Wert-Verlauf, Deck-Verlauf mit Rückgängig, Sammelordner mit Set-Checkliste, Deck-Vergleich, Vorschläge aus der eigenen Sammlung |
 | 0.5.1 | 2026-11-13 | Täglich gegen 12 Uhr nach Updates schauen mit Benachrichtigung (JobScheduler), Farbschemata Game Boy und Tiefsee |
+| 0.6.0 | 2026-12-22 | Deine App: eigenes Farbschema, Deck-Titelbilder, eigene Richtwerte im Deck-Check, Ansichten merken, Kartengröße, lesbare Schrift; Kartenbilder als WebP (Scryfall schaltet alte JPEG-Größen zum 1.1.2027 ab) |
