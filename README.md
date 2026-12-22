@@ -65,7 +65,7 @@ breakdowns, mana curve and how far along you are with each set.
 
 **Binder:** the *Sammelordner* tab shows your collection as 9-pocket pages to flip
 through (two pages side by side on wide screens), or a **set checklist** with the cards you
-are still missing greyed out. The statistics keep a **value history** of your collection.
+are still missing dimmed. The statistics keep a **value history** of your collection.
 
 ### 3. Search every card
 
@@ -138,11 +138,17 @@ The phone stays the only copy of your data. Meant for your own Wi-Fi only.
 
 ### 7. Pick your look
 
-A pixel-art design with four color schemes: violet, sunset, black & gold and
-Halloween. The header counts down the days to the next Magic set.
+A pixel-art design with six color schemes: violet, sunset, black & gold, Halloween,
+Game Boy green and deep sea. Or **make your own**: pick background, frame and accent, and
+the app works out the remaining shades so that everything stays readable.
+
+You can also choose the card size, switch texts and numbers from the pixel font to your
+system font, pick a cover card for every deck and set your own targets for ramp, card
+draw, removal and wipes in the deck check. The app remembers the views and sorting you
+used last. The header counts down the days to the next Magic set.
 
 <p align="center">
-  <img src="docs/screenshots/themes.jpg" width="820" alt="The four color schemes">
+  <img src="docs/screenshots/themes.jpg" width="820" alt="Four of the color schemes">
 </p>
 
 ---

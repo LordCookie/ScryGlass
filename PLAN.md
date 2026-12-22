@@ -1434,6 +1434,27 @@ Wunsch des Nutzers (2026-11-13), zwei Komfort-Updates:
 - **Zwei Farbschemata:** „Game Boy" (klassisches Grün: #0F380F · #306230 · #8BAC0F ·
   #9BBC0F) und „Tiefsee" (Nachtblau mit Cyan). Kontraste wie bei den anderen geprüft.
 
+### M24 — 0.6.0: Deine App (gebaut 2026-12-22, noch nicht veröffentlicht)
+
+Wunsch des Nutzers (2026-12-22): mehr Anpassung. Aus sieben Vorschlägen gewählt: alle
+außer „Startseite wählen" — die App öffnet weiter mit der Sammlung.
+- **Ansichten merken** (`domain/prefs.ts`, `data/prefs.ts`, ein `meta`-Eintrag `uiPrefs`):
+  Reiter, Sortierung, Raster/Liste in Sammlung, Ordner, Suche und Decks. Je Gerät, im Big
+  Screen je Browser. Filter und die Statistik (Σ) merkt sie sich bewusst nicht.
+- **Kartengröße** klein/mittel/groß für Sammlung, Suche und Deck-Raster.
+- **Lesbare Schrift** als Option: Text und Zahlen in der Systemschrift (in der Pixelschrift
+  ähneln sich 5 und S, 2 und 8), Überschriften im HUD-Stil bleiben Pixel.
+- **Eigenes Farbschema** (`domain/customTheme.ts`): Hintergrund, Rahmen, Akzent wählen, alle
+  übrigen Töne werden berechnet. Kontraste sind garantiert (Test mit 2.000 zufälligen
+  Kombinationen): Text ≥ 7, Knöpfe ≥ 6, gedämpft und Weiß auf Rahmen ≥ 4,5.
+- **Deck-Titelbilder** (`domain/deckCover.ts`, Deck-Schritt `cover`): von selbst der
+  Commander, sonst die prägendste Karte; im Editor frei wählbar. Immer das ganze
+  Kartenbild (§ 12).
+- **Eigene Richtwerte** für die Rollen im Deck-Check; gelten auch für die Vorschläge.
+- Farbschema und Richtwerte gehen zwischen Handy und Big Screen hin und her (Status-Meldung,
+  Schreibaufträge `setTheme` mit Farben und `setRoleTargets`).
+- **Bilder auf WebP umgestellt** (§ 12) — Scryfall schaltet alte JPEG-Größen ab.
+
 ---
 
 ## 11. Risiken
@@ -1461,6 +1482,13 @@ Wunsch des Nutzers (2026-11-13), zwei Komfort-Updates:
   gecacht, und **nur für Karten, die tatsächlich angezeigt werden** (Sammlung, Suche,
   Deck, Detail). Nicht 30k Bilder prefetchen. Der Hash-Index enthält nur
   256-Bit-Fingerabdrücke, keine Bilder.
+- **Bildregeln von Scryfall** (scryfall.com/docs/api/images): Künstler- und Copyright-Zeile
+  nicht verdecken oder abschneiden, Bilder nicht verzerren oder umfärben. Deshalb Marken auf
+  Karten nur oben, und Titelbilder als ganze Karte statt als Artwork-Ausschnitt.
+- **Bildgrößen (Stand 2026-12):** Die JPEGs `small`, `large`, `border_crop`, `art_crop` fallen
+  zum 1.1.2027 weg. Genutzt werden `thumb`/`grid`/`display` (WebP), Ersatz ist das JPEG
+  `normal`, das bleibt. `thumb` weicht im pHash höchstens 6 Bit vom alten `small` ab
+  (20 Karten gemessen, Schwelle 56) — der Hash-Index bleibt gültig.
 - **Preise & Set-Termine** live über die Scryfall-API (Rate-Limit, `User-Agent`),
   als Richtwerte ohne Kauf-Links (E7).
 - **Fertigdeck-Listen (M19)** von MTGJSON, MIT-Lizenz: Nennung unter Mehr → Über.
