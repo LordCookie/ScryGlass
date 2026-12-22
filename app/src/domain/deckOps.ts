@@ -14,6 +14,8 @@ export type DeckOp =
   | { kind: 'partner'; oracleId: string | null }
   /** Schalter „Zwei Commander"; aus → der zweite wandert ins Hauptdeck */
   | { kind: 'twoCommanders'; on: boolean }
+  /** Titelbild wählen (M24); `null` = wieder automatisch */
+  | { kind: 'cover'; oracleId: string | null }
   /** Text-Import: ersetzt beide Listen */
   | { kind: 'replaceLists'; cards: DeckCard[]; sideboard: DeckCard[] };
 
@@ -51,6 +53,10 @@ export function applyDeckOp(deck: Deck, op: DeckOp, now = Date.now()): Deck {
         next.twoCommanders = true;
       } else delete next.partnerId;
       break;
+    case 'cover':
+      if (op.oracleId) next.coverId = op.oracleId;
+      else delete next.coverId;
+      break;
     case 'twoCommanders':
       if (op.on) next.twoCommanders = true;
       else {
@@ -86,6 +92,7 @@ export function isDeckOp(v: unknown): v is DeckOp {
       return typeof o.format === 'string';
     case 'commander':
     case 'partner':
+    case 'cover':
       return o.oracleId === null || typeof o.oracleId === 'string';
     case 'twoCommanders':
       return typeof o.on === 'boolean';

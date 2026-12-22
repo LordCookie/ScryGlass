@@ -145,6 +145,23 @@ describe('Farbschema', () => {
     expect(body(await req('GET', '/api/hello')).theme).toBe('gold');
     expect((await req('POST', '/api/write', { cookie, body: { op: 'setTheme', args: ['pink'] } })).status).toBe(400);
   });
+
+  it('eigene Farben und Richtwerte gehen ans Handy und als Status an alle (M24)', async () => {
+    const cookie = await login();
+    sent = [];
+    const colors = { bg: '#101820', frame: '#336699', accent: '#FFCC00' };
+    const write = (op: string, args: unknown[]) => req('POST', '/api/write', { cookie, body: { op, args } });
+    expect((await write('setTheme', ['eigen', colors])).status).toBe(200);
+    expect((await write('setRoleTargets', [{ ramp: 12, draw: 9, removal: 8, wipe: 99 }])).status).toBe(200);
+    await vi.waitFor(() => expect(sent.filter((s) => s.msg.t === 'status').at(-1)?.msg).toMatchObject({
+      status: { theme: 'eigen', customTheme: colors, roleTargets: { ramp: 12, draw: 9, removal: 8, wipe: 40 } },
+    }));
+    expect(body(await req('GET', '/api/hello'))).toMatchObject({ theme: 'eigen', customTheme: colors });
+    expect((await write('setTheme', ['eigen', { bg: 'url(x)' }])).status).toBe(400);
+    // Ein festes Schema danach: die eigenen Farben bleiben gemerkt, die Anmeldeseite sieht sie nicht.
+    await write('setTheme', ['violett']);
+    await vi.waitFor(async () => expect(body(await req('GET', '/api/hello'))).toEqual({ device: 'Pixel 8', theme: 'violett' }));
+  });
 });
 
 describe('Reihenfolge im Browser', () => {

@@ -159,6 +159,8 @@ export interface Deck {
   partnerId?: string;
   /** Schalter „Zwei Commander" — zeigt den zweiten Commander-Platz. */
   twoCommanders?: boolean;
+  /** Titelbild (M24): oracleId einer Karte aus dem Deck; fehlt = automatisch (domain/deckCover). */
+  coverId?: string;
   cards: DeckCard[]; // Mainboard
   sideboard: DeckCard[];
   updatedAt: number;

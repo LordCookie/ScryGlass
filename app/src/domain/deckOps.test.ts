@@ -57,6 +57,14 @@ describe('Deck-Schritte', () => {
     expect(isDeckOp({ kind: 'twoCommanders', on: 'ja' })).toBe(false);
   });
 
+  it('Titelbild setzen und wieder automatisch', () => {
+    const c = applyDeckOp(base, { kind: 'cover', oracleId: 'bolt' });
+    expect(c.coverId).toBe('bolt');
+    expect(applyDeckOp(c, { kind: 'cover', oracleId: null })).not.toHaveProperty('coverId');
+    expect(isDeckOp({ kind: 'cover', oracleId: null })).toBe(true);
+    expect(isDeckOp({ kind: 'cover' })).toBe(false);
+  });
+
   it('prüft Schritte von außen', () => {
     const ok: DeckOp[] = [
       { kind: 'adjust', list: 'cards', oracleId: 'x', delta: 1 },

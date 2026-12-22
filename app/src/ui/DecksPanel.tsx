@@ -22,6 +22,10 @@ import { LEGALITY_FORMATS, FORMAT_LABELS, commanderIds, type Card, type Deck, ty
 import { PixelCheckbox } from './PixelCheckbox';
 import { PlaytestView } from './PlaytestView';
 import { DeckCompare } from './DeckCompare';
+import { DeckTiles, CoverPicker } from './DeckCovers';
+import { RoleTargetsEditor } from './RoleTargetsEditor';
+import { getRoleTargets } from '../data/roleTargets';
+import { coverCardId } from '../domain/deckCover';
 import { ColorPips } from './mana';
 import { CardImage } from './CardImage';
 import { CardDetail } from './CardDetail';
@@ -77,24 +81,8 @@ export function DecksPanel() {
       ) : decks.length === 0 ? (
         <p className="px-1 font-mono text-sm text-muted">Noch keine Decks.</p>
       ) : (
-        <ul className="space-y-1">
-          {decks.map((d) => (
-            <li key={d.id} className="flex items-center gap-2 rounded-md bg-surface p-3 font-mono text-sm">
-              <button onClick={() => setEditingId(d.id!)} className="min-w-0 flex-1 text-left hover:text-accent">
-                <div className="truncate">{d.name}</div>
-                <div className="text-xs text-muted">
-                  {FORMAT_LABELS[d.format]} · {d.cards.reduce((s, c) => s + c.qty, 0) + commanderIds(d).length} Karten
-                </div>
-              </button>
-              <button
-                onClick={() => { if (confirm(`Deck „${d.name}" löschen?`)) void deleteDeck(d.id!); }}
-                className="rounded px-2 py-1 text-muted hover:text-danger"
-              >
-                ✕
-              </button>
-            </li>
-          ))}
-        </ul>
+        <DeckTiles decks={decks} onOpen={setEditingId}
+          onDelete={(d) => { if (confirm(`Deck „${d.name}" löschen?`)) void deleteDeck(d.id!); }} />
       )}
     </section>
   );
@@ -175,6 +163,7 @@ function DeckEditor({ deckId, fresh = false, onBack }: { deckId: number; fresh?:
   const [detailId, setDetailId] = useState<string | null>(null);
   // Probehand hier oben, damit sie einen Layout-Wechsel (Tablet drehen) übersteht.
   const [testing, setTesting] = useState(false);
+  const [pickCover, setPickCover] = useState(false);
   // Name als Entwurf tippen und erst nach einer Pause speichern — im Big Screen geht jeder
   // Schritt übers WLAN, ein Schritt je Taste würde Buchstaben verschlucken.
   const [nameDraft, setNameDraft] = useState<string | null>(null);
@@ -240,6 +229,7 @@ function DeckEditor({ deckId, fresh = false, onBack }: { deckId: number; fresh?:
   );
   const first = deck.commanderId ? cards.get(deck.commanderId) : undefined;
   const second = deck.partnerId ? cards.get(deck.partnerId) : undefined;
+  const coverId = coverCardId(deck, cards);
   const commanderEl = rules && (
     <>
       <CommanderSection
@@ -279,34 +269,49 @@ function DeckEditor({ deckId, fresh = false, onBack }: { deckId: number; fresh?:
             Deck löschen
           </button>
         </div>
-        <input
-          value={nameDraft ?? deck.name}
-          onChange={(e) => {
-            const name = e.target.value;
-            setNameDraft(name);
-            window.clearTimeout(nameTimer.current);
-            nameTimer.current = window.setTimeout(() => change({ kind: 'rename', name }), 400);
-          }}
-          onBlur={() => {
-            if (nameDraft == null) return;
-            window.clearTimeout(nameTimer.current);
-            const name = nameDraft;
-            void changeDeck(deckId, { kind: 'rename', name }).finally(() => setNameDraft(null));
-          }}
-          className="mb-2 w-full rounded-md border border-border bg-bg px-3 py-2 font-mono text-lg outline-none focus:border-accent"
-        />
-        <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
-          <select value={deck.format} onChange={(e) => change({ kind: 'format', format: e.target.value as FormatId })}
-            className="rounded border border-border bg-bg px-2 py-1 outline-none focus:border-accent">
-            {LEGALITY_FORMATS.map((f) => <option key={f} value={f}>{FORMAT_LABELS[f]}</option>)}
-          </select>
-          {rules && (
-            <PixelCheckbox checked={!!deck.twoCommanders} onChange={(on) => change({ kind: 'twoCommanders', on })} className="text-xs text-muted">
-              Zwei Commander
-            </PixelCheckbox>
-          )}
+        <div className="flex gap-3">
+          {/* Titelbild (M24): antippen zum Ändern */}
+          <button onClick={() => setPickCover(true)} aria-label="Titelbild ändern" title="Titelbild ändern"
+            className="w-16 shrink-0 self-start text-center font-mono text-[10px] text-muted hover:text-accent">
+            <CardImage scryfallId={coverId ? effectiveImgs.get(coverId) : undefined} name={coverId ? cards.get(coverId)?.name : undefined}
+              className="aspect-[488/680] w-full" />
+            <span className="mt-1 block">Titelbild</span>
+          </button>
+          <div className="min-w-0 flex-1">
+            <input
+              value={nameDraft ?? deck.name}
+              onChange={(e) => {
+                const name = e.target.value;
+                setNameDraft(name);
+                window.clearTimeout(nameTimer.current);
+                nameTimer.current = window.setTimeout(() => change({ kind: 'rename', name }), 400);
+              }}
+              onBlur={() => {
+                if (nameDraft == null) return;
+                window.clearTimeout(nameTimer.current);
+                const name = nameDraft;
+                void changeDeck(deckId, { kind: 'rename', name }).finally(() => setNameDraft(null));
+              }}
+              className="mb-2 w-full rounded-md border border-border bg-bg px-3 py-2 font-mono text-lg outline-none focus:border-accent"
+            />
+            <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+              <select value={deck.format} onChange={(e) => change({ kind: 'format', format: e.target.value as FormatId })}
+                className="rounded border border-border bg-bg px-2 py-1 outline-none focus:border-accent">
+                {LEGALITY_FORMATS.map((f) => <option key={f} value={f}>{FORMAT_LABELS[f]}</option>)}
+              </select>
+              {rules && (
+                <PixelCheckbox checked={!!deck.twoCommanders} onChange={(on) => change({ kind: 'twoCommanders', on })} className="text-xs text-muted">
+                  Zwei Commander
+                </PixelCheckbox>
+              )}
+            </div>
+          </div>
         </div>
       </div>
+      {pickCover && (
+        <CoverPicker deck={deck} cards={cards} imgs={effectiveImgs} onClose={() => setPickCover(false)}
+          onPick={(oracleId) => { change({ kind: 'cover', oracleId }); setPickCover(false); }} />
+      )}
 
       {width === 'narrow' ? (
         <>
@@ -659,10 +664,11 @@ function DeckCheckView({ deck, cards, owned, onTest }: {
       .then((c) => { if (alive) setCombos(c); });
     return () => { alive = false; };
   }, [deck, cards, owned]);
+  const targets = useLiveQuery(() => getRoleTargets(), []);
   const result = useMemo(
-    () => (features == null || combos === null ? null
-      : checkDeck(deck, cards, { gameChangerData: features.gameChanger, roleData: features.roles, combos })),
-    [deck, cards, features, combos],
+    () => (features == null || combos === null || !targets ? null
+      : checkDeck(deck, cards, { gameChangerData: features.gameChanger, roleData: features.roles, combos, targets })),
+    [deck, cards, features, combos, targets],
   );
   if (!result) return <p className="px-1 font-mono text-sm text-muted">Prüfe…</p>;
   const b = result.bracket;
@@ -718,6 +724,7 @@ function DeckCheckView({ deck, cards, owned, onTest }: {
               </li>
             ))}
           </ul>
+          {targets && sec.items.some((i) => i.key.startsWith('role-')) && <RoleTargetsEditor targets={targets} />}
         </div>
       ))}
       <p className="px-1 text-[10px] text-muted">
@@ -829,7 +836,7 @@ const histFmt = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: '2-dig
 function DeckHistoryView({ deckId }: { deckId: number }) {
   const entries = useLiveQuery(() => db.deckHistory.where('deckId').equals(deckId).toArray(), [deckId]);
   const ids = useMemo(() => [...new Set((entries ?? []).flatMap((e) =>
-    e.op.kind === 'adjust' ? [e.op.oracleId] : (e.op.kind === 'commander' || e.op.kind === 'partner') && e.op.oracleId ? [e.op.oracleId] : []))], [entries]);
+    e.op.kind === 'adjust' ? [e.op.oracleId] : (e.op.kind === 'commander' || e.op.kind === 'partner' || e.op.kind === 'cover') && e.op.oracleId ? [e.op.oracleId] : []))], [entries]);
   const names = useLiveQuery(() => getCards(ids), [ids]);
   const groups = useMemo(() => (entries ? groupHistory(entries, (id) => names?.get(id)?.name ?? '…') : []), [entries, names]);
   const [busy, setBusy] = useState<number | null>(null);

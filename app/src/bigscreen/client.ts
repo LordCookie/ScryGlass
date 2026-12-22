@@ -7,6 +7,7 @@ import type {
 } from './protocol';
 import type { Owned } from '../domain/types';
 import { followTheme } from '../ui/themes';
+import { followRoleTargets } from '../data/roleTargets';
 import { setCardImageBase } from '../data/cardImages';
 import { setPriceSource } from '../data/prices';
 import { setNextSetSource } from '../data/nextSet';
@@ -109,7 +110,8 @@ class RemoteClient {
   };
 
   private set(patch: Partial<RemoteState>) {
-    if (patch.status?.theme) followTheme(patch.status.theme);
+    if (patch.status?.theme) followTheme(patch.status.theme, patch.status.customTheme);
+    if (patch.status?.roleTargets) void followRoleTargets(patch.status.roleTargets).catch(() => {});
     this.st = { ...this.st, ...patch };
     for (const l of this.listeners) l();
   }
@@ -117,7 +119,7 @@ class RemoteClient {
   /** Beim Laden der Seite: schon angemeldet (Cookie)? */
   async check(): Promise<boolean> {
     // Farbschema des Handys schon für die Anmeldeseite.
-    void api<{ theme?: string }>('GET', '/api/hello').then((h) => followTheme(h.data.theme)).catch(() => {});
+    void api<{ theme?: string; customTheme?: unknown }>('GET', '/api/hello').then((h) => followTheme(h.data.theme, h.data.customTheme)).catch(() => {});
     const r = await api<{ ok?: boolean; session?: string; status?: PhoneStatus }>('GET', '/api/session').catch(() => null);
     if (r?.status === 200 && r.data.ok) {
       this.set({ sessionId: r.data.session, status: r.data.status, phase: 'laden', loggedInAt: Date.now() });

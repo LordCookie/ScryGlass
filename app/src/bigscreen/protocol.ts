@@ -59,6 +59,10 @@ export interface PhoneStatus {
   device: string;
   /** Farbschema des Handys — der Browser übernimmt es */
   theme?: string;
+  /** Farben des eigenen Schemas (M24) */
+  customTheme?: unknown;
+  /** eigene Richtwerte im Deck-Check (M24) */
+  roleTargets?: unknown;
   battery?: { level: number; charging: boolean };
   idleMs: number;
 }

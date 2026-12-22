@@ -53,6 +53,8 @@ export interface CheckOptions {
   roleData?: boolean;
   /** Kombos aus Commander Spellbook — fehlt: kleine Auswahl als Ersatz */
   combos?: DeckCombos;
+  /** eigene Richtwerte je Rolle (M24) — fehlt: ROLE_TARGETS */
+  targets?: RoleTargets;
 }
 
 export interface CheckSection {
@@ -249,7 +251,19 @@ export function findCombos(names: ReadonlySet<string>): { pair: [string, string]
 // --- Gesamtprüfung ----------------------------------------------------------
 
 /** Richtwerte für Commander (verbreitete Faustregel, z. B. „The Command Zone"). */
-export const ROLE_TARGETS: Record<Role, number> = { ramp: 10, draw: 10, removal: 8, wipe: 2 };
+export type RoleTargets = Record<Role, number>;
+export const ROLE_TARGETS: RoleTargets = { ramp: 10, draw: 10, removal: 8, wipe: 2 };
+
+/** Eigene Richtwerte (M24) prüfen: ganze Zahlen 0–40, Fehlendes = Standard. */
+export function sanitizeTargets(raw: unknown): RoleTargets {
+  const o = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const out = { ...ROLE_TARGETS };
+  for (const r of Object.keys(out) as Role[]) {
+    const v = o[r];
+    if (typeof v === 'number' && Number.isFinite(v)) out[r] = Math.min(40, Math.max(0, Math.round(v)));
+  }
+  return out;
+}
 export const ROLE_LABELS: Record<Role, string> = {
   ramp: 'Rampe', draw: 'Kartenvorteil', removal: 'Gezieltes Removal', wipe: 'Board-Wipes',
 };
@@ -267,6 +281,7 @@ const fmt1 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1
 
 export function checkDeck(deck: Deck, cards: CardLookup, opts: CheckOptions): DeckCheckResult {
   const tags = opts.roleData === true;
+  const targets = opts.targets ?? ROLE_TARGETS;
   const commander = deck.format === 'commander';
   // Mainboard + Commander, je Exemplar.
   const entries: { card: Card; qty: number }[] = [];
@@ -347,14 +362,14 @@ export function checkDeck(deck: Deck, cards: CardLookup, opts: CheckOptions): De
   if (commander) {
     sections.push({
       title: tags ? 'Rollen (Scryfall-Tags)' : 'Rollen (grob am Regeltext erkannt)',
-      items: (Object.keys(ROLE_TARGETS) as Role[]).map((role) => {
+      items: (Object.keys(targets) as Role[]).map((role) => {
         const hits = all.filter((c) => roles.get(c.oracleId)!.has(role));
         const n = hits.length;
-        const enough = n >= ROLE_TARGETS[role];
+        const enough = n >= targets[role];
         return {
           key: `role-${role}`,
           level: enough ? 'ok' : 'info',
-          title: `${ROLE_LABELS[role]}: ${n}${enough ? '' : ` — Richtwert ${ROLE_TARGETS[role]}`}`,
+          title: `${ROLE_LABELS[role]}: ${n}${enough ? '' : ` — Richtwert ${targets[role]}`}`,
           cards: sortNames(hits),
         };
       }),

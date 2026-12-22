@@ -6,9 +6,9 @@ import type { DBCore, DBCoreMutateRequest, DBCoreMutateResponse, Middleware } fr
  * und meldet nach dem Commit, welche Schlüssel betroffen sind. Ohne Zuhörer kostet sie nichts.
  */
 
-/** Tabellen, deren Änderungen gemeldet werden. `meta` nur für Token-Zähler und Farbschema. */
+/** Tabellen, deren Änderungen gemeldet werden. `meta` nur für Token-Zähler, Farbschema und Richtwerte. */
 const WATCHED = new Set(['owned', 'decks', 'ownedPrecons', 'meta', 'scans', 'deckHistory', 'valueHistory']);
-const META_KEYS = new Set(['tokenCount', 'theme']);
+const META_KEYS = new Set(['tokenCount', 'theme', 'customTheme', 'roleTargets']);
 
 export interface TableChange {
   table: string;

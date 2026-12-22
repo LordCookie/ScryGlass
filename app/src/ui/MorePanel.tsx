@@ -16,7 +16,9 @@ import { resolveCsvRows, applyCsvImport, type ResolvedCsv, type ImportItem } fro
 import { AppUpdateSection, CatalogUpdateSection } from './UpdatePanel';
 import { initFeedbackPrefs, getVibration, setVibration, hapticTap } from '../native/feedback';
 import { PixelIcon } from './PixelIcon';
-import { THEMES, currentTheme, chooseTheme, type ThemeKey } from './themes';
+import { THEMES, currentTheme, chooseTheme, customColors, type ThemeKey } from './themes';
+import { customSwatches } from '../domain/customTheme';
+import { CustomThemeEditor } from './CustomThemeEditor';
 import { PeerPanel } from './PeerPanel';
 import { APP_VERSION } from '../version';
 import { getScanDiag, setScanDiag } from '../data/scanDiag';
@@ -141,11 +143,12 @@ function Choice<T extends string>({ label, note, value, options, onPick }: {
 function SettingsSection({ remote = false }: { remote?: boolean }) {
   const [vibrate, setVibrate] = useState(getVibration());
   const [theme, setTheme] = useState<ThemeKey>(currentTheme());
+  const [own, setOwn] = useState(customColors());
   const [cardSize, setCardSize] = usePref('cardSize');
   const [font, setFont] = usePref('font');
 
   function pickTheme(key: ThemeKey) {
-    chooseTheme(key);
+    chooseTheme(key, key === 'eigen' ? customColors() : undefined);
     setTheme(key);
     hapticTap();
   }
@@ -190,7 +193,7 @@ function SettingsSection({ remote = false }: { remote?: boolean }) {
       <div className="mt-5">
         <div className="mb-2 font-mono text-sm">Farbschema{remote && <span className="ml-2 text-xs text-muted">gilt auch fürs Handy</span>}</div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {THEMES.map((t) => (
+          {[...THEMES, { key: 'eigen' as const, name: 'Eigenes', swatches: customSwatches(own) }].map((t) => (
             <button
               key={t.key}
               onClick={() => pickTheme(t.key)}
@@ -206,6 +209,7 @@ function SettingsSection({ remote = false }: { remote?: boolean }) {
             </button>
           ))}
         </div>
+        {theme === 'eigen' && <CustomThemeEditor onChange={() => setOwn(customColors())} />}
       </div>
     </div>
   );

@@ -42,5 +42,8 @@ describe('Vorschläge aus der eigenen Sammlung', () => {
     expect(s[0].reasons[0]).toBe('Schließt eine Kombo mit Krenko, Mob Boss → Unendlich viele Goblins');
     expect(s[1].reasons).toEqual(['Füllt eine Lücke: Rampe', 'Sehr beliebt (Platz 1)']);
     expect(s[2].reasons[0]).toBe('Passt zum Thema: Goblin');
+    // Eigene Richtwerte (M24): ohne Bedarf an Rampe ist Sol Ring kein Vorschlag mehr.
+    const none = recommend({ deck, deckCards, owned: [ramp], targets: { ramp: 0, draw: 10, removal: 8, wipe: 2 } });
+    expect(none).toEqual([]);
   });
 });

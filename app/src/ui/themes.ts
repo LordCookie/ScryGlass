@@ -1,11 +1,13 @@
 import { getMeta, setMeta, writeGateway } from '../db/db';
+import { DEFAULT_CUSTOM, THEME_TOKENS, deriveTheme, isCustomColors, rgbToHex, type CustomColors } from '../domain/customTheme';
 
 /**
  * Farbschemata (Mehr → Einstellungen). Die Farben selbst stehen als Token-Sätze in
  * index.css (`:root[data-theme=…]`); hier nur Auswahl, Anwenden und Merken (Dexie).
+ * Ausnahme: das eigene Schema (M24) — seine Farben rechnet domain/customTheme aus.
  */
 
-export type ThemeKey = 'violett' | 'abendrot' | 'gold' | 'halloween' | 'gameboy' | 'tiefsee';
+export type ThemeKey = 'violett' | 'abendrot' | 'gold' | 'halloween' | 'gameboy' | 'tiefsee' | 'eigen';
 
 export interface ThemeInfo {
   key: ThemeKey;
@@ -28,9 +30,17 @@ export const THEMES: readonly ThemeInfo[] = [
 ];
 
 const THEME_KEY = 'theme';
+const CUSTOM_KEY = 'customTheme';
+
+/** Die drei Farben des eigenen Schemas — bleiben gemerkt, auch wenn ein festes gewählt ist. */
+let custom: CustomColors = DEFAULT_CUSTOM;
+
+export function customColors(): CustomColors {
+  return custom;
+}
 
 function isTheme(v: unknown): v is ThemeKey {
-  return THEMES.some((t) => t.key === v);
+  return v === 'eigen' || THEMES.some((t) => t.key === v);
 }
 
 /** Schema auf die Seite anwenden (Violett = Standard ohne Attribut). */
@@ -39,8 +49,13 @@ export function applyTheme(key: ThemeKey): void {
   const root = document.documentElement;
   if (key === 'violett') delete root.dataset.theme;
   else root.dataset.theme = key;
-  const info = THEMES.find((t) => t.key === key);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', info?.bg ?? '#250E47');
+  const own = key === 'eigen' ? deriveTheme(custom) : null;
+  for (const t of THEME_TOKENS) {
+    if (own) root.style.setProperty(`--c-${t}`, own[t].join(' '));
+    else root.style.removeProperty(`--c-${t}`);
+  }
+  const bg = own ? rgbToHex(own.bg) : THEMES.find((t) => t.key === key)?.bg;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg ?? '#250E47');
 }
 
 export function currentTheme(): ThemeKey {
@@ -54,25 +69,51 @@ let userChose = false;
 /** Gespeichertes Schema laden und anwenden (beim Start, vor dem ersten Bild).
  *  Kam die Nutzerwahl schneller, gewinnt sie. */
 export async function restoreTheme(): Promise<void> {
-  const v = await getMeta<string>(THEME_KEY);
-  if (!userChose && isTheme(v)) applyTheme(v);
+  const [v, colors] = await Promise.all([getMeta<string>(THEME_KEY), getMeta(CUSTOM_KEY)]);
+  if (userChose) return;
+  if (isCustomColors(colors)) custom = colors;
+  if (isTheme(v)) applyTheme(v);
 }
 
+/** Wartet noch eine eigene Wahl aufs Speichern? */
+let pending: ReturnType<typeof setTimeout> | undefined;
+
 /** Schema wählen: sofort anwenden und merken. Im Big Screen (M18) gilt es fürs Handy —
- *  das Handy übernimmt es und meldet es an alle Browser zurück. */
-export function chooseTheme(key: ThemeKey): void {
+ *  das Handy übernimmt es und meldet es an alle Browser zurück. Eigene Farben (M24) kommen
+ *  beim Ziehen im Farbwähler sehr schnell nacheinander: gespeichert wird erst nach einer Pause. */
+export function chooseTheme(key: ThemeKey, colors?: CustomColors): void {
   userChose = true;
+  if (colors) custom = colors;
   applyTheme(key);
+  clearTimeout(pending);
+  pending = undefined;
+  if (!colors) return save(key);
+  pending = setTimeout(() => {
+    pending = undefined;
+    save(key, colors);
+  }, 300);
+}
+
+function save(key: ThemeKey, colors?: CustomColors) {
   const gw = writeGateway();
-  if (gw) void gw('setTheme', [key]).catch(() => {});
-  else void setMeta(THEME_KEY, key);
+  if (gw) void gw('setTheme', colors ? [key, colors] : [key]).catch(() => {});
+  else void saveTheme(key, colors);
+}
+
+/** Merken (Handy bzw. Browser für den nächsten Start) — Farben zuerst, dann das Schema. */
+export async function saveTheme(key: ThemeKey, colors?: CustomColors): Promise<void> {
+  if (colors) await setMeta(CUSTOM_KEY, colors);
+  await setMeta(THEME_KEY, key);
 }
 
 /** Big Screen im Browser: das Schema des Handys übernehmen (und für den nächsten Start merken). */
-export function followTheme(key: string | undefined): void {
-  if (!isTheme(key) || key === currentTheme()) return;
+export function followTheme(key: string | undefined, colors?: unknown): void {
+  if (!isTheme(key) || pending) return; // eigene Wahl ist gerade neuer
+  const fresh = isCustomColors(colors) && JSON.stringify(colors) !== JSON.stringify(custom) ? colors : undefined;
+  if (key === currentTheme() && !fresh) return;
+  if (fresh) custom = fresh;
   applyTheme(key);
-  void setMeta(THEME_KEY, key);
+  void saveTheme(key, fresh);
 }
 
 export function isThemeKey(v: unknown): v is ThemeKey {

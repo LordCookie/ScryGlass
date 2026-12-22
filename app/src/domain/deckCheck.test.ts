@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ROLE, type Card, type Deck } from './types';
 import {
-  isExtraTurn, isMassLandDenial, cardRoles, landColors, pips, findCombos, recommendedLands, checkDeck, KNOWN_COMBOS, type DeckCombo,
+  isExtraTurn, isMassLandDenial, cardRoles, landColors, pips, findCombos, recommendedLands, checkDeck, KNOWN_COMBOS, sanitizeTargets, ROLE_TARGETS, type DeckCombo,
 } from './deckCheck';
 
 let n = 0;
@@ -209,5 +209,18 @@ describe('Beliebtheit im Deck-Check (M22)', () => {
     const plain = cards.map(({ edhrecRank: _r, ...c }) => c as Card);
     const none = checkDeck(deck, new Map(plain.map((c) => [c.oracleId, c])), { gameChangerData: false, roleData: false });
     expect(none.sections.some((s) => s.title.startsWith('Beliebtheit'))).toBe(false);
+  });
+});
+
+describe('Eigene Richtwerte (M24)', () => {
+  it('gelten im Deck-Check, Unsinn fällt auf den Standard zurück', () => {
+    expect(sanitizeTargets({ ramp: 12.4, draw: -3, removal: 999, wipe: 'x' })).toEqual({ ramp: 12, draw: 0, removal: 40, wipe: 2 });
+    expect(sanitizeTargets(undefined)).toEqual(ROLE_TARGETS);
+    const ring = card('Sol Ring', '{T}: Add {C}{C}.', { typeLine: 'Artifact' });
+    const deck: Deck = { name: 'D', format: 'commander', cards: [{ oracleId: ring.oracleId, qty: 1 }], sideboard: [], updatedAt: 0 };
+    const ramp = (targets?: typeof ROLE_TARGETS) => checkDeck(deck, new Map([[ring.oracleId, ring]]), { gameChangerData: false, roleData: false, targets })
+      .sections.flatMap((s) => s.items).find((i) => i.key === 'role-ramp');
+    expect(ramp()).toMatchObject({ level: 'info', title: 'Rampe: 1 — Richtwert 10' });
+    expect(ramp({ ...ROLE_TARGETS, ramp: 1 })).toMatchObject({ level: 'ok', title: 'Rampe: 1' });
   });
 });

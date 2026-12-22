@@ -3,6 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../db/db';
 import { getCards, previewImageIds, catalogFeatures } from '../data/cards';
 import { deckCombos } from '../data/combos';
+import { getRoleTargets } from '../data/roleTargets';
 import { recommend, type Reason, type Suggestion } from '../domain/recommend';
 import type { DeckCombos } from '../domain/deckCheck';
 import type { Card, Deck } from '../domain/types';
@@ -26,6 +27,7 @@ export function DeckSuggestView({ deck, cards, onAdd, onOpen }: {
   const ownedIds = useMemo(() => [...new Set((ownedRows ?? []).map((o) => o.oracleId))], [ownedRows]);
   const ownedCards = useLiveQuery(() => getCards(ownedIds), [ownedIds]);
   const features = useLiveQuery(() => catalogFeatures(), []);
+  const targets = useLiveQuery(() => getRoleTargets(), []);
   const [combos, setCombos] = useState<DeckCombos | undefined | null>(null);
   useEffect(() => {
     let alive = true;
@@ -34,11 +36,11 @@ export function DeckSuggestView({ deck, cards, onAdd, onOpen }: {
   }, [deck, cards, ownedIds]);
 
   const list = useMemo<Suggestion[] | null>(() => {
-    if (!ownedCards || !features || combos === null) return null;
+    if (!ownedCards || !features || !targets || combos === null) return null;
     return recommend({
-      deck, deckCards: cards, owned: [...ownedCards.values()], almostCombos: combos?.almost, roleTags: features.roles,
+      deck, deckCards: cards, owned: [...ownedCards.values()], almostCombos: combos?.almost, roleTags: features.roles, targets,
     });
-  }, [deck, cards, ownedCards, features, combos]);
+  }, [deck, cards, ownedCards, features, combos, targets]);
   const ids = useMemo(() => (list ?? []).map((s) => s.card.oracleId), [list]);
   const imgs = useLiveQuery(() => previewImageIds(ids), [ids]);
   const [added, setAdded] = useState<Set<string>>(new Set());

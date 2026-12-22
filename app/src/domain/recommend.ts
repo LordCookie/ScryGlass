@@ -7,7 +7,7 @@
  *   - beliebt (EDHREC-Rang über Scryfall) als Zugabe.
  * Jede Karte mit Begründung. Rein und testbar.
  */
-import { cardRoles, ROLE_LABELS, ROLE_TARGETS, type DeckCombo, type Role } from './deckCheck';
+import { cardRoles, ROLE_LABELS, ROLE_TARGETS, type DeckCombo, type Role, type RoleTargets } from './deckCheck';
 import { isLand } from './deckStats';
 import { commanderIdentity, colorIdentityWithin } from './deckValidate';
 import { popularityTier, TIER_LABEL } from './popularity';
@@ -62,6 +62,8 @@ export interface RecommendInput {
   almostCombos?: readonly DeckCombo[];
   /** Katalog hat Rollen aus den Scryfall-Tags */
   roleTags?: boolean;
+  /** eigene Richtwerte je Rolle (M24) — fehlt: ROLE_TARGETS */
+  targets?: RoleTargets;
   limit?: number;
 }
 
@@ -79,13 +81,14 @@ export function recommend(input: RecommendInput): Suggestion[] {
 
   // Lücken aus dem Deck-Check (nur Commander: dort gibt es Richtwerte).
   const gaps = new Set<Role>();
+  const targets = input.targets ?? ROLE_TARGETS;
   if (deck.format === 'commander') {
     const count: Record<Role, number> = { ramp: 0, draw: 0, removal: 0, wipe: 0 };
     for (const e of deck.cards) {
       const c = deckCards.get(e.oracleId);
       if (c) for (const r of cardRoles(c, input.roleTags)) count[r] += e.qty;
     }
-    for (const r of Object.keys(count) as Role[]) if (count[r] < ROLE_TARGETS[r]) gaps.add(r);
+    for (const r of Object.keys(count) as Role[]) if (count[r] < targets[r]) gaps.add(r);
   }
 
   // Themen: was der Commander verlangt, oder was viele Deckkarten tun.

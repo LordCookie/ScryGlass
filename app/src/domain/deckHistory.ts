@@ -34,6 +34,8 @@ export function inverseOps(before: Deck, op: DeckOp): DeckOp[] {
         { kind: 'partner', oracleId: before.partnerId ?? null },
         ...(before.twoCommanders ? [] : [{ kind: 'twoCommanders', on: false } as DeckOp]),
       ];
+    case 'cover':
+      return [{ kind: 'cover', oracleId: before.coverId ?? null }];
     case 'twoCommanders':
       if (op.on) return before.twoCommanders ? [] : [{ kind: 'twoCommanders', on: false }];
       // Aus: der zweite Commander war ins Hauptdeck gewandert — zurück auf seinen Platz.
@@ -101,6 +103,9 @@ function describe(group: readonly DeckHistoryEntry[], name: (oracleId: string) =
         break;
       case 'partner':
         other.push(op.oracleId ? `Zweiter Commander: ${name(op.oracleId)}` : 'Zweiter Commander entfernt');
+        break;
+      case 'cover':
+        other.push(op.oracleId ? `Titelbild: ${name(op.oracleId)}` : 'Titelbild automatisch');
         break;
       case 'twoCommanders':
         other.push(op.on ? 'Zwei Commander an' : 'Zwei Commander aus');

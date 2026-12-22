@@ -28,6 +28,7 @@ describe('Deck-Verlauf: Rückgängig', () => {
       { kind: 'commander', oracleId: 'neu' },
       { kind: 'partner', oracleId: 'tymna' },
       { kind: 'twoCommanders', on: true },
+      { kind: 'cover', oracleId: 'bolt' },
       { kind: 'replaceLists', cards: [{ oracleId: 'x', qty: 4 }], sideboard: [] },
     ];
     for (const op of ops) same(roundTrip(base, op), { ...base });

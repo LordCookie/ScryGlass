@@ -5,6 +5,9 @@ import { addTokens, setTokenCount } from '../data/tokens';
 import { addPreconToCollection, removePreconFromCollection } from '../data/precons';
 import { applyCsvImport } from '../data/collectionImport';
 import { isDeckOp } from '../domain/deckOps';
+import { sanitizeTargets } from '../domain/deckCheck';
+import { isCustomColors, type CustomColors } from '../domain/customTheme';
+import { saveRoleTargets } from '../data/roleTargets';
 import { chooseTheme, isThemeKey } from '../ui/themes';
 import { LEGALITY_FORMATS, type DeckCard, type Finish, type FormatId, type OwnedBooking, type OwnedSource } from '../domain/types';
 
@@ -114,9 +117,15 @@ export const WRITE_OPS: Record<string, (args: unknown[]) => Promise<unknown>> = 
     return removePreconFromCollection(op, { deleteDeck: obj(opts).deleteDeck === true });
   },
   /** Farbschema im Browser gewählt → gilt fürs Handy und damit für alle Browser. */
-  setTheme: async ([key]) => {
+  setTheme: async ([key, colors]) => {
     if (!isThemeKey(key)) throw new OpError('unbekanntes Farbschema');
-    chooseTheme(key);
+    if (colors !== undefined && !isCustomColors(colors)) throw new OpError('ungültige Farben');
+    chooseTheme(key, colors as CustomColors | undefined);
+    return null;
+  },
+  /** Richtwerte im Deck-Check (M24) — gelten für Handy und alle Browser. */
+  setRoleTargets: async ([targets]) => {
+    await saveRoleTargets(sanitizeTargets(obj(targets)));
     return null;
   },
   csvImport: ([items, mode]) => {
